@@ -1,0 +1,37 @@
+{
+  "total": 2,
+  "summary": {
+    "critical": 2
+  },
+  "findings": [
+    {
+      "rule_id": "DR-SG-001",
+      "severity": "critical",
+      "resource_address": "aws_security_group.web",
+      "resource_type": "aws_security_group",
+      "title": "Security group allows unrestricted SSH (port 22) from the internet",
+      "default_value": "0.0.0.0/0 on port 22",
+      "risk": "Port 22 (SSH) is open to the entire internet. Brute-force and exploitation attempts will hit this within minutes of deployment.",
+      "remediation": "# Restrict port 22 in aws_security_group.web to known source IPs.\ningress {\n  from_port   = 22\n  to_port     = 22\n  protocol    = \"tcp\"\n  cidr_blocks = [\"<YOUR_TRUSTED_CIDR>/32\"]\n}",
+      "evidence": {
+        "open_cidrs": ["0.0.0.0/0"],
+        "port": 22
+      }
+    },
+    {
+      "rule_id": "DR-SG-003",
+      "severity": "critical",
+      "resource_address": "aws_security_group.web",
+      "resource_type": "aws_security_group",
+      "title": "Security group allows unrestricted ingress on ALL ports",
+      "default_value": "no restriction (0.0.0.0/0 all ports)",
+      "risk": "Every port on every instance attached to this security group is reachable from the entire internet. This is almost never what you want.",
+      "remediation": "# Remove the 0.0.0.0/0 ingress rule from aws_security_group.web.\n# Replace with specific CIDR ranges for only the ports you need.\n# Example: allow HTTPS only from your office IP.\ningress {\n  from_port   = 443\n  to_port     = 443\n  protocol    = \"tcp\"\n  cidr_blocks = [\"<YOUR_OFFICE_CIDR>/32\"]\n}",
+      "evidence": {
+        "open_cidrs": ["0.0.0.0/0"],
+        "protocol": "tcp",
+        "port_range": "0-65535"
+      }
+    }
+  ]
+}

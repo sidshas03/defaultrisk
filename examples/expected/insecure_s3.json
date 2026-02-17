@@ -1,0 +1,74 @@
+{
+  "total": 4,
+  "summary": {
+    "high": 2,
+    "medium": 2
+  },
+  "findings": [
+    {
+      "rule_id": "DR-S3-001",
+      "severity": "high",
+      "resource_address": "aws_s3_bucket.customer_uploads",
+      "resource_type": "aws_s3_bucket",
+      "title": "S3 public access block not configured",
+      "default_value": "all four flags default to false (public access allowed)",
+      "risk": "Without an explicit public access block, the bucket can be made publicly readable or writable through ACLs or bucket policies. This is the number one cause of S3 data leaks.",
+      "remediation": "resource \"aws_s3_bucket_public_access_block\" \"customer_uploads\" {\n  bucket = aws_s3_bucket.customer_uploads.id\n\n  block_public_acls       = true\n  block_public_policy     = true\n  ignore_public_acls      = true\n  restrict_public_buckets = true\n}",
+      "evidence": {
+        "omitted_fields": [
+          "block_public_acls",
+          "block_public_policy",
+          "ignore_public_acls",
+          "restrict_public_buckets"
+        ],
+        "effective_defaults": {
+          "block_public_acls": false,
+          "block_public_policy": false,
+          "ignore_public_acls": false,
+          "restrict_public_buckets": false
+        }
+      }
+    },
+    {
+      "rule_id": "DR-S3-002",
+      "severity": "high",
+      "resource_address": "aws_s3_bucket.customer_uploads",
+      "resource_type": "aws_s3_bucket",
+      "title": "S3 server-side encryption not configured",
+      "default_value": "no encryption (SSE disabled unless account-level default set)",
+      "risk": "Objects stored without encryption are readable to anyone who gains access to the underlying storage. Since Jan 2023, AWS encrypts new objects with SSE-S3 by default, but older buckets and explicit 'none' settings are still common.",
+      "remediation": "resource \"aws_s3_bucket_server_side_encryption_configuration\" \"customer_uploads\" {\n  bucket = aws_s3_bucket.customer_uploads.id\n\n  rule {\n    apply_server_side_encryption_by_default {\n      sse_algorithm = \"aws:kms\"\n    }\n  }\n}",
+      "evidence": {
+        "omitted_field": "server_side_encryption_configuration"
+      }
+    },
+    {
+      "rule_id": "DR-S3-003",
+      "severity": "medium",
+      "resource_address": "aws_s3_bucket.customer_uploads",
+      "resource_type": "aws_s3_bucket",
+      "title": "S3 versioning not enabled",
+      "default_value": "versioning disabled",
+      "risk": "Without versioning, deleted or overwritten objects cannot be recovered. Ransomware attacks on S3 specifically target buckets with versioning off.",
+      "remediation": "resource \"aws_s3_bucket_versioning\" \"customer_uploads\" {\n  bucket = aws_s3_bucket.customer_uploads.id\n\n  versioning_configuration {\n    status = \"Enabled\"\n  }\n}",
+      "evidence": {
+        "omitted_field": "versioning",
+        "effective_default": "disabled"
+      }
+    },
+    {
+      "rule_id": "DR-S3-004",
+      "severity": "medium",
+      "resource_address": "aws_s3_bucket.customer_uploads",
+      "resource_type": "aws_s3_bucket",
+      "title": "S3 access logging not configured",
+      "default_value": "logging disabled",
+      "risk": "Without access logging you have no audit trail of who accessed or modified objects. Incident response becomes guesswork.",
+      "remediation": "resource \"aws_s3_bucket_logging\" \"customer_uploads\" {\n  bucket        = aws_s3_bucket.customer_uploads.id\n  target_bucket = aws_s3_bucket.log_bucket.id\n  target_prefix = \"s3-access-logs/customer_uploads/\"\n}",
+      "evidence": {
+        "omitted_field": "logging",
+        "effective_default": "disabled"
+      }
+    }
+  ]
+}

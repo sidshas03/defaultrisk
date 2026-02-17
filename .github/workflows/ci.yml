@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package
+        run: pip install -e ".[dev]"
+
+      - name: Run tests
+        run: pytest -v
+
+      - name: Scan insecure S3 example
+        run: |
+          defaultrisk scan examples/plans/insecure_s3.plan.json --format json --out results_s3.json
+          echo "S3 scan exited with code $?"
+          cat results_s3.json
+        continue-on-error: true
+
+      - name: Scan insecure SG example
+        run: |
+          defaultrisk scan examples/plans/insecure_sg.plan.json --format json --out results_sg.json
+          echo "SG scan exited with code $?"
+          cat results_sg.json
+        continue-on-error: true
+
+      - name: Generate SARIF report
+        run: |
+          defaultrisk scan examples/plans/insecure_s3.plan.json --format sarif --out results.sarif
+        continue-on-error: true
+
+      - name: Upload SARIF to GitHub
+        if: matrix.python-version == '3.12' && github.event_name == 'push'
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: results.sarif
+          category: defaultrisk
